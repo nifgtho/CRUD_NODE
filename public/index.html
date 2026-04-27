@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Clínica Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; }
+        nav { background: #1a252f; padding: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        nav button { background: none; border: none; color: #ecf0f1; padding: 10px 20px; font-size: 16px; cursor: pointer; border-radius: 5px; transition: 0.3s; }
+        nav button.activo, nav button:hover { background: #3498db; }
+        .contenedor { max-width: 1000px; margin: 30px auto; padding: 25px; background: white; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .seccion { display: none; }
+        .seccion.activa { display: block; }
+        .formulario { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 5px solid #3498db; margin-bottom: 25px; }
+        input, select, textarea { padding: 10px; margin: 8px 0 15px; width: 100%; box-sizing: border-box; border: 1px solid #ced4da; border-radius: 5px; font-family: inherit;}
+        .btn-guardar { background: #2ecc71; color: white; border: none; padding: 12px; width: 100%; cursor: pointer; border-radius: 5px; font-weight: bold; font-size: 15px; transition: 0.2s;}
+        .btn-guardar:hover { background: #27ae60; }
+        
+        .acciones { display: flex; gap: 5px; }
+        .btn-editar { background: #f39c12; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; font-size: 13px;}
+        .btn-editar:hover { background: #d68910; }
+        .btn-eliminar { background: #e74c3c; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; font-size: 13px;}
+        .btn-eliminar:hover { background: #c0392b; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid #dee2e6; text-align: left; }
+        th { background: #2c3e50; color: white; }
+        tr:hover { background-color: #f8f9fa; }
+        .error { color: #e74c3c; font-weight: bold; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <button id="btn-pacientes" class="nav-btn activa" onclick="cambiarSeccion('pacientes')">Pacientes</button>
+        <button id="btn-personal" class="nav-btn" onclick="cambiarSeccion('personal')">Personal</button>
+        <button id="btn-admisiones" class="nav-btn" onclick="cambiarSeccion('admisiones')">Admisiones</button>
+        <button id="btn-historial" class="nav-btn" onclick="cambiarSeccion('historial')">Historial Clínico</button>
+    </nav>
+
+    <div class="contenedor">
+        
+        <div id="sec-pacientes" class="seccion activa">
+            <h2>Gestión de Pacientes</h2>
+            <div class="formulario">
+                <p id="errPac" class="error"></p>
+                <form id="formPaciente">
+                    <label>DNI:</label> <input type="text" id="pDni" required>
+                    <label>Nombre Completo:</label> <input type="text" id="pNom" required>
+                    <label>Fecha Nacimiento:</label> <input type="date" id="pFecha">
+                    <button type="submit" id="btnSubmitPac" class="btn-guardar">Guardar Nuevo Paciente</button>
+                </form>
+            </div>
+            <table>
+                <thead><tr><th>ID</th><th>DNI</th><th>Nombre</th><th>Acciones</th></tr></thead>
+                <tbody id="tbPacientes"></tbody>
+            </table>
+        </div>
+
+        <div id="sec-personal" class="seccion">
+            <h2>Gestión de Personal Médico</h2>
+            <div class="formulario">
+                <p id="errPer" class="error"></p>
+                <form id="formPersonal">
+                    <label>Nombre Completo:</label> <input type="text" id="perNom" required>
+                    <label>Rol (Ej. Doctor, Especialista):</label> <input type="text" id="perRol" required>
+                    <button type="submit" id="btnSubmitPer" class="btn-guardar">Guardar Nuevo Personal</button>
+                </form>
+            </div>
+            <table>
+                <thead><tr><th>ID</th><th>Nombre</th><th>Rol</th><th>Acciones</th></tr></thead>
+                <tbody id="tbPersonal"></tbody>
+            </table>
+        </div>
+
+        <div id="sec-admisiones" class="seccion">
+            <h2>Registro de Admisiones</h2>
+            <div class="formulario">
+                <p id="errAdm" class="error"></p>
+                <form id="formAdmision">
+                    <label>Paciente:</label> <select id="admPac" required></select>
+                    <label>Médico Asignado:</label> <select id="admPer" required></select>
+                    <label>Motivo de Consulta:</label> <input type="text" id="admMotivo" required>
+                    <button type="submit" id="btnSubmitAdm" class="btn-guardar">Registrar Admisión</button>
+                </form>
+            </div>
+            <table>
+                <thead><tr><th>ID</th><th>Paciente</th><th>Médico Atendió</th><th>Motivo</th><th>Fecha Registro</th><th>Acciones</th></tr></thead>
+                <tbody id="tbAdmisiones"></tbody>
+            </table>
+        </div>
+
+        <div id="sec-historial" class="seccion">
+            <h2>Historial Clínico de Pacientes</h2>
+            <div class="formulario">
+                <p id="errHis" class="error"></p>
+                <form id="formHistorial">
+                    <label>Seleccionar Paciente:</label> <select id="hisPac" required></select>
+                    <label>Fecha de Atención:</label> <input type="date" id="hisFecha" required>
+                    <label>Diagnóstico del Médico:</label> <textarea id="hisDiag" required></textarea>
+                    <label>Alergias (Opcional):</label> <input type="text" id="hisAlergias">
+                    <label>Enfermedades Previas (Opcional):</label> <input type="text" id="hisEnf">
+                    <button type="submit" id="btnSubmitHis" class="btn-guardar">Guardar Historial Clínico</button>
+                </form>
+            </div>
+            <table>
+                <thead><tr><th>Paciente</th><th>Fecha Atención</th><th>Diagnóstico</th><th>Alergias</th><th>Acciones</th></tr></thead>
+                <tbody id="tbHistorial"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        // Variables para saber si estamos editando o creando
+        let idEditandoPaciente = null;
+        let idEditandoPersonal = null;
+        let idEditandoAdmision = null;
+        let idEditandoHistorial = null;
+
+        // --- NAVEGACIÓN ---
+        function cambiarSeccion(sec) {
+            document.querySelectorAll('.seccion').forEach(s => s.classList.remove('activa'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('activa'));
+            document.getElementById('sec-' + sec).classList.add('activa');
+            document.getElementById('btn-' + sec).classList.add('activa');
+            
+            if(sec === 'pacientes') { cancelarEdicionPaciente(); cargarPacientes(); }
+            if(sec === 'personal') { cancelarEdicionPersonal(); cargarPersonal(); }
+            if(sec === 'admisiones') { cancelarEdicionAdmision(); cargarListas(); cargarAdmisiones(); }
+            if(sec === 'historial') { cancelarEdicionHistorial(); cargarListas(); cargarHistorial(); }
+        }
+
+        // --- UTILIDADES ---
+        async function eliminarRegistro(ruta, id, funcionRecargar) {
+            if(confirm("¿Estás seguro de eliminar esto de la base de datos?")) {
+                await fetch(`/${ruta}/${id}`, { method: 'DELETE' });
+                funcionRecargar();
+            }
+        }
+
+        async function cargarListas() {
+            const pacs = await (await fetch('/pacientes')).json();
+            const pers = await (await fetch('/personal')).json();
+            
+            let htmlPacs = '<option value="">-- Seleccione un Paciente --</option>';
+            pacs.forEach(p => htmlPacs += `<option value="${p.id_paciente}">${p.nombre_completo} (DNI: ${p.dni})</option>`);
+            if(document.getElementById('admPac')) document.getElementById('admPac').innerHTML = htmlPacs;
+            if(document.getElementById('hisPac')) document.getElementById('hisPac').innerHTML = htmlPacs;
+
+            let htmlPers = '<option value="">-- Seleccione un Médico --</option>';
+            pers.forEach(p => htmlPers += `<option value="${p.id_personal}">${p.nombre_completo} - ${p.rol}</option>`);
+            if(document.getElementById('admPer')) document.getElementById('admPer').innerHTML = htmlPers;
+        }
+
+        // ==========================================
+        // 1. PACIENTES
+        // ==========================================
+        async function cargarPacientes() {
+            const data = await (await fetch('/pacientes')).json();
+            const tb = document.getElementById('tbPacientes'); tb.innerHTML = '';
+            data.forEach(p => {
+                const args = `${p.id_paciente}, '${p.dni}', '${p.nombre_completo}', '${p.fecha_nacimiento || ''}'`;
+                tb.innerHTML += `<tr>
+                    <td>${p.id_paciente}</td><td>${p.dni}</td><td>${p.nombre_completo}</td>
+                    <td class="acciones">
+                        <button class="btn-editar" onclick="prepararEdicionPaciente(${args})">Editar</button>
+                        <button class="btn-eliminar" onclick="eliminarRegistro('pacientes', ${p.id_paciente}, cargarPacientes)">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+        }
+        function prepararEdicionPaciente(id, dni, nombre, fecha) {
+            idEditandoPaciente = id;
+            document.getElementById('pDni').value = dni; document.getElementById('pNom').value = nombre; document.getElementById('pFecha').value = fecha;
+            document.getElementById('btnSubmitPac').textContent = "Actualizar Paciente"; document.getElementById('btnSubmitPac').style.background = "#f39c12";
+        }
+        function cancelarEdicionPaciente() {
+            idEditandoPaciente = null; document.getElementById('formPaciente').reset();
+            document.getElementById('btnSubmitPac').textContent = "Guardar Nuevo Paciente"; document.getElementById('btnSubmitPac').style.background = "#2ecc71";
+        }
+        document.getElementById('formPaciente').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const body = { dni: document.getElementById('pDni').value, nombre_completo: document.getElementById('pNom').value, fecha_nacimiento: document.getElementById('pFecha').value || null };
+            let res = idEditandoPaciente 
+                ? await fetch(`/pacientes/${idEditandoPaciente}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+                : await fetch('/pacientes', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+
+            if(!res.ok) { document.getElementById('errPac').textContent = (await res.json()).error; }
+            else { cancelarEdicionPaciente(); cargarPacientes(); document.getElementById('errPac').textContent=''; }
+        });
+
+        // ==========================================
+        // 2. PERSONAL
+        // ==========================================
+        async function cargarPersonal() {
+            const data = await (await fetch('/personal')).json();
+            const tb = document.getElementById('tbPersonal'); tb.innerHTML = '';
+            data.forEach(p => {
+                const args = `${p.id_personal}, '${p.nombre_completo}', '${p.rol}'`;
+                tb.innerHTML += `<tr>
+                    <td>${p.id_personal}</td><td>${p.nombre_completo}</td><td>${p.rol}</td>
+                    <td class="acciones">
+                        <button class="btn-editar" onclick="prepararEdicionPersonal(${args})">Editar</button>
+                        <button class="btn-eliminar" onclick="eliminarRegistro('personal', ${p.id_personal}, cargarPersonal)">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+        }
+        function prepararEdicionPersonal(id, nombre, rol) {
+            idEditandoPersonal = id;
+            document.getElementById('perNom').value = nombre; document.getElementById('perRol').value = rol;
+            document.getElementById('btnSubmitPer').textContent = "Actualizar Personal"; document.getElementById('btnSubmitPer').style.background = "#f39c12";
+        }
+        function cancelarEdicionPersonal() {
+            idEditandoPersonal = null; document.getElementById('formPersonal').reset();
+            document.getElementById('btnSubmitPer').textContent = "Guardar Nuevo Personal"; document.getElementById('btnSubmitPer').style.background = "#2ecc71";
+        }
+        document.getElementById('formPersonal').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const body = { nombre_completo: document.getElementById('perNom').value, rol: document.getElementById('perRol').value };
+            let res = idEditandoPersonal 
+                ? await fetch(`/personal/${idEditandoPersonal}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+                : await fetch('/personal', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+
+            if(!res.ok) { document.getElementById('errPer').textContent = (await res.json()).error; }
+            else { cancelarEdicionPersonal(); cargarPersonal(); document.getElementById('errPer').textContent=''; }
+        });
+
+        // ==========================================
+        // 3. ADMISIONES 
+        // ==========================================
+        async function cargarAdmisiones() {
+            const data = await (await fetch('/admisiones')).json();
+            const tb = document.getElementById('tbAdmisiones'); tb.innerHTML = '';
+            data.forEach(a => {
+                const nomPaciente = a.Paciente ? a.Paciente.nombre_completo : 'Desconocido';
+                const nomPersonal = a.Personal ? a.Personal.nombre_completo : 'Desconocido';
+                const fecha = new Date(a.fecha_ingreso).toLocaleString();
+                
+                // Usamos backticks escapados para evitar problemas con espacios en el motivo
+                const args = `${a.id_admision}, ${a.paciente_id}, ${a.personal_id}, \`${a.motivo}\``;
+                
+                tb.innerHTML += `<tr>
+                    <td>${a.id_admision}</td><td><b>${nomPaciente}</b></td><td>${nomPersonal}</td><td>${a.motivo}</td><td>${fecha}</td>
+                    <td class="acciones">
+                        <button class="btn-editar" onclick="prepararEdicionAdmision(${args})">Editar</button>
+                        <button class="btn-eliminar" onclick="eliminarRegistro('admisiones', ${a.id_admision}, cargarAdmisiones)">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+        }
+        function prepararEdicionAdmision(id, pac_id, per_id, motivo) {
+            idEditandoAdmision = id;
+            document.getElementById('admPac').value = pac_id; document.getElementById('admPer').value = per_id; document.getElementById('admMotivo').value = motivo;
+            document.getElementById('btnSubmitAdm').textContent = "Actualizar Admisión"; document.getElementById('btnSubmitAdm').style.background = "#f39c12";
+        }
+        function cancelarEdicionAdmision() {
+            idEditandoAdmision = null; document.getElementById('formAdmision').reset();
+            document.getElementById('btnSubmitAdm').textContent = "Registrar Admisión"; document.getElementById('btnSubmitAdm').style.background = "#2ecc71";
+        }
+        document.getElementById('formAdmision').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const body = { paciente_id: document.getElementById('admPac').value, personal_id: document.getElementById('admPer').value, motivo: document.getElementById('admMotivo').value };
+            let res = idEditandoAdmision
+                ? await fetch(`/admisiones/${idEditandoAdmision}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+                : await fetch('/admisiones', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+
+            if(!res.ok) { document.getElementById('errAdm').textContent = (await res.json()).error; }
+            else { cancelarEdicionAdmision(); cargarAdmisiones(); document.getElementById('errAdm').textContent='';}
+        });
+
+        // ==========================================
+        // 4. HISTORIAL CLÍNICO
+        // ==========================================
+        async function cargarHistorial() {
+            const data = await (await fetch('/historial')).json();
+            const tb = document.getElementById('tbHistorial'); tb.innerHTML = '';
+            data.forEach(h => {
+                const nomPaciente = h.Paciente ? h.Paciente.nombre_completo : 'Desconocido';
+                
+                const args = `${h.id_historial}, ${h.paciente_id}, '${h.fecha_atencion}', \`${h.diagnostico}\`, \`${h.tipos_alergias || ''}\`, \`${h.enfermedades_previas || ''}\``;
+                
+                tb.innerHTML += `<tr>
+                    <td><b>${nomPaciente}</b></td><td>${h.fecha_atencion}</td><td>${h.diagnostico}</td><td>${h.tipos_alergias || 'Ninguna'}</td>
+                    <td class="acciones">
+                        <button class="btn-editar" onclick="prepararEdicionHistorial(${args})">Editar</button>
+                        <button class="btn-eliminar" onclick="eliminarRegistro('historial', ${h.id_historial}, cargarHistorial)">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+        }
+        function prepararEdicionHistorial(id, pac_id, fecha, diag, aler, enf) {
+            idEditandoHistorial = id;
+            document.getElementById('hisPac').value = pac_id; document.getElementById('hisFecha').value = fecha; 
+            document.getElementById('hisDiag').value = diag; document.getElementById('hisAlergias').value = aler; document.getElementById('hisEnf').value = enf;
+            document.getElementById('btnSubmitHis').textContent = "Actualizar Historial"; document.getElementById('btnSubmitHis').style.background = "#f39c12";
+        }
+        function cancelarEdicionHistorial() {
+            idEditandoHistorial = null; document.getElementById('formHistorial').reset();
+            document.getElementById('btnSubmitHis').textContent = "Guardar Historial Clínico"; document.getElementById('btnSubmitHis').style.background = "#2ecc71";
+        }
+        document.getElementById('formHistorial').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const body = { 
+                paciente_id: document.getElementById('hisPac').value, fecha_atencion: document.getElementById('hisFecha').value,
+                diagnostico: document.getElementById('hisDiag').value, tipos_alergias: document.getElementById('hisAlergias').value, enfermedades_previas: document.getElementById('hisEnf').value 
+            };
+            let res = idEditandoHistorial
+                ? await fetch(`/historial/${idEditandoHistorial}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) })
+                : await fetch('/historial', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+
+            if(!res.ok) { document.getElementById('errHis').textContent = (await res.json()).error; }
+            else { cancelarEdicionHistorial(); cargarHistorial(); document.getElementById('errHis').textContent='';}
+        });
+
+        // Iniciar App
+        cargarPacientes();
+    </script>
+</body>
+</html>
